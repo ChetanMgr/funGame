@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lie Detector Game</title>
+<style>
+body { font-family: Arial, sans-serif; background:#ece5dd; display:flex; justify-content:center; align-items:center; height:100vh; margin:0;}
+.chat-container { background:white; width:360px; height:600px; border-radius:10px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 3px 10px rgba(0,0,0,0.2);}
+.chat-header { display:flex; align-items:center; padding:10px; background:#0084ff; color:white; font-weight:bold; font-size:16px; justify-content:space-between;}
+.chat-header img { width:35px; height:35px; border-radius:50%; margin-right:10px; }
+.chat-messages { flex:1; padding:10px; overflow-y:auto; display:flex; flex-direction:column; gap:5px; background:#f0f0f0;}
+.bubble { max-width:80%; padding:10px 15px; border-radius:20px; word-wrap:break-word; position:relative;}
+.bubble.bot { background:#e4e6eb; align-self:flex-start;}
+.bubble.user { background:#0084ff; color:white; align-self:flex-end;}
+.sender-name { font-size:12px; color:#555; margin:0 10px;}
+.buttons { padding:10px; display:flex; justify-content:space-around; background:#f0f0f0;}
+button { padding:10px 20px; border:none; border-radius:15px; font-size:16px; cursor:pointer;}
+.yes { background:#00e676; color:black;}
+.no { background:#ff5252; color:white;}
+#nameForm { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; }
+#nameForm input { padding:10px; font-size:16px; margin-bottom:10px; width:80%; border-radius:10px; border:1px solid #ccc; }
+#nameForm button { padding:10px 20px; font-size:16px; border:none; border-radius:10px; background:#0084ff; color:white; cursor:pointer; }
+#displayName { font-size:14px; color:white; margin-right:5px; }
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+</head>
+<body>
+
+<!-- Name Input -->
+<div id="nameForm">
+  <input type="text" id="userName" placeholder="Enter your name" />
+  <button id="startBtn">Start Game</button>
+</div>
+
+<!-- Game Chat -->
+<div class="chat-container" id="gameContainer" style="display:none;">
+  <div class="chat-header">
+    <span>पानमाया मुक्मि मगर</span>
+    <span id="displayName">Lie Detector</span>
+    <img src="for.jpeg" alt="Profile">
+  </div>
+  <div class="chat-messages" id="messages"></div>
+  <div class="buttons">
+    <button class="yes">YES</button>
+    <button class="no">NO</button>
+  </div>
+</div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT_ID.appspot.com",
+  messagingSenderId: "SENDER_ID",
+  appId: "APP_ID"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let sessionId = null;
+
+document.getElementById('startBtn').addEventListener('click', () => {
+  const userName = document.getElementById('userName').value.trim() || "Guest";
+
+  document.getElementById('nameForm').style.display = 'none';
+  document.getElementById('gameContainer').style.display = 'flex';
+
+  sessionId = Date.now(); // unique session
+  db.ref('games/' + sessionId).set({ user: userName, answers: [] });
+
+  startGame(userName);
+});
+
+function startGame(userName){
+  const messagesDiv = document.getElementById('messages');
+  const buttons = document.querySelectorAll('.buttons button');
+
+  const questions = [
+    "Do you want to have a coffe with me?",
+    "Do you miss me sometimes?",
+    "Do you think about me at night?",
+    "Do I make you smile?",
+    "Do you trust me?",
+    "Do you smile while texting me?",
+    "Have you ever waited for my message?",
+    "Do you get jealous sometimes?",
+    "Do you imagine our future?",
+    "Would you choose me again?",
+    "Do you like my voice?",
+    "Do you enjoy talking with me daily?",
+    "Do you think I understand you?",
+    "Do you feel safe with me?",
+    "Do you think I care about you?",
+    "Do you like our memories?",
+    "Do you think we are special?",
+    "Do I make your day better?",
+    "Do you want to meet me soon?",
+    "Do you feel lucky to have me?",
+    "Do you wanna walk sometimes with me?",
+    "Do you read our old chats sometimes?",
+    "Do you think about me randomly?",
+    "Do you like my jokes?",
+    "Do you want us forever?",
+    "Do you trust my promises?",
+    "Do you feel happy with me?",
+    "Would you fight for me?",
+    "Do you believe in us?",
+    "Do you love me more today?"
+  ];
+
+  let current = 0;
+
+  function addMessage(text, sender){
+    const nameDiv = document.createElement('div');
+    nameDiv.classList.add('sender-name');
+    nameDiv.innerText = sender === 'bot' ? 'Chetan Magar' : 'You';
+    nameDiv.style.textAlign = sender === 'bot' ? 'left' : 'right';
+    messagesDiv.appendChild(nameDiv);
+
+    const bubble = document.createElement('div');
+    bubble.classList.add('bubble', sender);
+    bubble.innerText = text;
+    messagesDiv.appendChild(bubble);
+
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+
+  addMessage(questions[current], 'bot');
+
+  buttons.forEach(button => {
+    button.addEventListener('click', function(){
+      const answer = this.innerText;
+      addMessage(answer, 'user');
+
+      // Save answer live
+      db.ref('games/' + sessionId + '/answers').push({
+        question: questions[current],
+        answer: answer,
+        timestamp: Date.now()
+      });
+
+      current++;
+      if(current < questions.length){
+        setTimeout(() => addMessage(questions[current], 'bot'), 500);
+      } else {
+        addMessage("Game Finished ❤️ Chetan Magar says: Thanks!", "bot");
+        buttons.forEach(b => b.disabled = true);
+      }
+    });
+  });
+}
+</script>
+</body>
+</html>
